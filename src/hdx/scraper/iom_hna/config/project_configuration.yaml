@@ -23,9 +23,52 @@ provider_admin_columns:
 
 year_column: year
 
-# Data columns not described in the data dictionary
-non_indicator_columns:
-  - id
+strata_column: m2788_loc_assessment_strata
+
+# Data columns added to the data dictionary, which doesn't describe them
+catalog_additions:
+  - indicator_category: Metadata
+    indicator_name: id
+    description: IOM's row identifier
+    data_type: Integer
+  - indicator_category: Location of assessment
+    indicator_name: admin1_pcode
+    description: Administrative level 1 p-code from the current COD in the Global P-Codes dataset. Blank where there is no match
+    data_type: String
+  - indicator_category: Location of assessment
+    indicator_name: admin2_pcode
+    description: Administrative level 2 p-code from the current COD in the Global P-Codes dataset. Blank where there is no match
+    data_type: String
+  - indicator_category: Year of assessment
+    indicator_name: reference_period_start
+    description: First day of the assessment year
+    data_type: Date
+  - indicator_category: Year of assessment
+    indicator_name: reference_period_end
+    description: Last day of the assessment year
+    data_type: Date
+
+caveats: >
+  Indicators are survey estimates aggregated by admin 2 and population group
+  (m2788_loc_assessment_strata: IDP, IDP returnee or Non displaced), not
+  counts of the whole population. The admin1_pcode and admin2_pcode columns
+  are matched to the current COD in the
+  [Global P-Codes dataset](https://data.humdata.org/dataset/global-pcodes);
+  IOM's original admin columns are kept unchanged. The indicators available
+  depend on what the DTM teams collected in consultation with clusters and
+  other humanitarian partners, so some may be available in one year and not
+  the next. Some questions are not asked of every population group (for
+  example, reason for displacement is not asked of non-displaced households
+  or IDP returnees).
+
+country_caveats:
+  MOZ: >
+    Mozambique's data was collected using the 2019 COD, whose district
+    boundaries differ from the current COD, so its admin1_pcode and
+    admin2_pcode columns are blank.
+  SSD: >
+    Abyei Administrative Area has no p-code in the South Sudan COD, so its
+    rows have blank p-codes.
 
 # MOZ HNA data uses the 2019 COD. In the current COD, 17 of IOM's 77 districts
 # overlap their 2019 area by under 90% (Cidade De Lichinga is 13 times larger)

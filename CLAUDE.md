@@ -77,7 +77,10 @@ automatically on commit).
     have moved to the current COD.
 - `config/project_configuration.yaml`: URLs, tags, column names and country-specific p-code
   handling.
-- `config/hdx_dataset_static.yaml`: licence (IOM `hdx-other`), org, maintainer, caveats and notes.
+- `config/hdx_dataset_static.yaml`: licence (IOM `hdx-other`), org, maintainer and notes.
+  Caveats are built per country in `Pipeline.get_caveats` from `caveats` and `country_caveats` in
+  `project_configuration.yaml`, plus any indicator categories empty for a year. `catalog_additions`
+  adds the columns we insert (and `id`) to the data dictionary.
 - Tests replay real responses saved in `tests/fixtures/input/`: MOZ 2022 (exactly 100 rows on one
   page), MOZ 2025, SSD 2025 (2 pages, with Abyei), NGA 2025 (no data) and XXX 2025 (an error
   body).

@@ -88,7 +88,7 @@ class TestPipeline:
         }
 
     def test_check_columns(self, pipeline):
-        row = {"id": 1, "year": 2025, "new_indicator": 1.0}
+        row = {"year": 2025, "new_indicator": 1.0}
         pipeline.check_columns("SSD", "2025", row, {"year", "old_indicator"})
         assert pipeline._error_handler.shared_errors["warning"]["IOM HNA - SSD"] == {
             "IOM HNA - SSD - 2025 column new_indicator not in data dictionary",
@@ -105,7 +105,7 @@ class TestPipeline:
     ):
         pipeline.setup_admins()
         catalog = pipeline.get_catalog()
-        assert len(catalog) == 112
+        assert len(catalog) == 117
 
         # MOZ: standard p-codes blank as IOM uses the 2019 COD
         dataset = pipeline.generate_dataset("MOZ", ["2025", "2022"], catalog)
@@ -120,6 +120,16 @@ class TestPipeline:
         assert dataset["owner_org"] == "f53d32cd-132c-4ef4-bc6d-058f94d08adf"
         assert dataset["maintainer"] == "196196be-6037-4488-8b71-d786adf4c081"
         assert dataset["data_update_frequency"] == 365
+        assert dataset["caveats"].startswith("Indicators are survey estimates")
+        assert (
+            "Mozambique's data was collected using the 2019 COD" in dataset["caveats"]
+        )
+        assert "available in one year and not the next" in dataset["caveats"]
+        assert "Abyei" not in dataset["caveats"]
+        assert (
+            "- 2022: Food Consumption Score (FCS), Household Hunger Scale (HHS)"
+            in dataset["caveats"]
+        )
         assert dataset["private"] is False
         assert dataset.get_resources() == [
             {
@@ -135,6 +145,13 @@ class TestPipeline:
         # SSD: Abyei rows keep blank p-codes
         dataset = pipeline.generate_dataset("SSD", ["2025"], catalog)
         assert dataset["dataset_date"] == "[2025-01-01T00:00:00 TO 2025-12-31T23:59:59]"
+        assert "Abyei Administrative Area has no p-code" in dataset["caveats"]
+        assert "Mozambique" not in dataset["caveats"]
+        assert (
+            "These indicator categories have values for only some rows:\n"
+            "- 2025: Reason for displacement (0 of 75 Non displaced rows), "
+            "Health care barriers (54 of 56 IDP returnee rows)"
+        ) in dataset["caveats"]
         assert [resource["name"] for resource in dataset.get_resources()] == [
             "ssd_iom_dtm_hna_2025.csv",
             "iom_dtm_hna_data_dictionary.csv",

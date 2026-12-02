@@ -57,9 +57,10 @@ class Pipeline:
 
     def get_catalog(self) -> list[dict]:
         """Get the data dictionary describing each indicator column"""
-        return self._retriever.download_json(
+        catalog = self._retriever.download_json(
             self._configuration["CATALOG_URL"], headers=self._api_headers
         )
+        return catalog + self._configuration["catalog_additions"]
 
     def get_admin2_data(self, iso3: str, year: str) -> list[dict]:
         """Get all pages of admin 2 data for a country and year. Returns an
@@ -98,7 +99,7 @@ class Pipeline:
         self, iso3: str, year: str, row: dict, indicator_names: set[str]
     ) -> None:
         """Log any difference between the data columns and the data dictionary"""
-        columns = set(row) - set(self._configuration["non_indicator_columns"])
+        columns = set(row)
         for column in sorted(columns - indicator_names):
             self._error_handler.add_message(
                 _PIPELINE,
@@ -113,6 +114,84 @@ class Pipeline:
                 f"{year} data dictionary indicator {indicator_name} not in data",
                 message_type="warning",
             )
+
+    @staticmethod
+    def get_empty_categories(rows: list[dict], catalog: list[dict]) -> list[str]:
+        """Get the catalog categories whose indicator columns are empty in every
+        row, in catalog order"""
+        columns_by_category = {}
+        for indicator in catalog:
+            columns_by_category.setdefault(indicator["indicator_category"], []).append(
+                indicator["indicator_name"]
+            )
+        return [
+            category
+            for category, columns in columns_by_category.items()
+            if not any(
+                row.get(column) not in (None, "") for row in rows for column in columns
+            )
+        ]
+
+    def get_partial_categories(
+        self, rows: list[dict], catalog: list[dict], empty_categories: list[str]
+    ) -> list[str]:
+        """Get the catalog categories that have values in only some of the rows of
+        a population group, as "category (filled of total group rows)" """
+        strata_column = self._configuration["strata_column"]
+        columns_by_category = {}
+        for indicator in catalog:
+            if indicator["indicator_category"] not in empty_categories:
+                columns_by_category.setdefault(
+                    indicator["indicator_category"], []
+                ).append(indicator["indicator_name"])
+        partial = []
+        for category, columns in columns_by_category.items():
+            totals = {}
+            filled = {}
+            for row in rows:
+                stratum = row[strata_column]
+                totals[stratum] = totals.get(stratum, 0) + 1
+                if any(row.get(column) not in (None, "") for column in columns):
+                    filled[stratum] = filled.get(stratum, 0) + 1
+            for stratum, total in totals.items():
+                if filled.get(stratum, 0) < total:
+                    partial.append(
+                        f"{category} ({filled.get(stratum, 0)} of {total} "
+                        f"{stratum} rows)"
+                    )
+        return partial
+
+    def get_caveats(
+        self,
+        iso3: str,
+        empty_categories: dict[str, list[str]],
+        partial_categories: dict[str, list[str]],
+    ) -> str:
+        """Get the general caveats, then any for the country and any
+        indicator categories with no values in a year"""
+        caveats = [self._configuration["caveats"].strip()]
+        country_caveats = self._configuration["country_caveats"].get(iso3)
+        if country_caveats:
+            caveats.append(country_caveats.strip())
+        if empty_categories:
+            lines = [
+                f"- {year}: {', '.join(categories)}"
+                for year, categories in empty_categories.items()
+            ]
+            caveats.append(
+                "These indicator categories have no values in any row:\n"
+                + "\n".join(lines)
+            )
+        if partial_categories:
+            lines = [
+                f"- {year}: {', '.join(categories)}"
+                for year, categories in partial_categories.items()
+            ]
+            caveats.append(
+                "These indicator categories have values for only some rows:\n"
+                + "\n".join(lines)
+            )
+        return "\n\n".join(caveats)
 
     def check_provider_pcodes(self, iso3: str, year: str, rows: list[dict]) -> None:
         """Warn if a no_pcode_countries year's admin 2 p-codes look like they now
@@ -220,14 +299,23 @@ class Pipeline:
 
         indicator_names = {indicator["indicator_name"] for indicator in catalog}
         dataset_years = []
+        headers = []
+        empty_categories = {}
+        partial_categories = {}
         for year in years:
             rows = self.get_admin2_data(iso3, year)
             if not rows:
                 continue
-            self.check_columns(iso3, year, rows[0], indicator_names)
             if iso3 in self._configuration["no_pcode_countries"]:
                 self.check_provider_pcodes(iso3, year, rows)
             rows = [self.process_row(iso3, row) for row in rows]
+            self.check_columns(iso3, year, rows[0], indicator_names)
+            categories = self.get_empty_categories(rows, catalog)
+            if categories:
+                empty_categories[year] = categories
+            partial = self.get_partial_categories(rows, catalog, categories)
+            if partial:
+                partial_categories[year] = partial
             filename = f"{iso3.lower()}_iom_dtm_hna_{year}.csv"
             dataset.generate_resource(
                 folder=self._tempdir,
@@ -243,6 +331,7 @@ class Pipeline:
                 encoding="utf-8-sig",
             )
             dataset_years.append(year)
+            headers = headers or list(rows[0])
         if not dataset_years:
             logger.error(f"No data for {iso3}, skipping")
             return None
@@ -251,13 +340,23 @@ class Pipeline:
         dataset.generate_resource(
             folder=self._tempdir,
             filename=filename,
-            rows=catalog,
+            rows=sorted(
+                catalog,
+                key=lambda indicator: (
+                    headers.index(indicator["indicator_name"])
+                    if indicator["indicator_name"] in headers
+                    else len(headers)
+                ),
+            ),
             resourcedata={
                 "name": filename,
                 "description": self._configuration["catalog_resource_description"],
             },
             headers=self._configuration["catalog_headers"],
             encoding="utf-8-sig",
+        )
+        dataset["caveats"] = self.get_caveats(
+            iso3, empty_categories, partial_categories
         )
         startdate, _ = parse_date_range(min(dataset_years))
         _, enddate = parse_date_range(max(dataset_years))
