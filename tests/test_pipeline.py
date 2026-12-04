@@ -1,3 +1,4 @@
+import json
 from os.path import join
 
 import pytest
@@ -25,16 +26,6 @@ def expected_tags():
             "water sanitation and hygiene-wash",
         )
     ]
-
-
-@pytest.fixture(scope="module")
-def expected_dictionary_resource():
-    return {
-        "name": "iom_dtm_hna_data_dictionary.csv",
-        "description": "Data dictionary describing each indicator column in the "
-        "IOM DTM Household Needs Assessment resources",
-        "format": "csv",
-    }
 
 
 class TestPipeline:
@@ -101,7 +92,6 @@ class TestPipeline:
         fixtures_dir,
         config_dir,
         expected_tags,
-        expected_dictionary_resource,
     ):
         pipeline.setup_admins()
         catalog = pipeline.get_catalog()
@@ -131,7 +121,9 @@ class TestPipeline:
             in dataset["caveats"]
         )
         assert dataset["private"] is False
-        assert dataset.get_resources() == [
+        resources = dataset.get_resources()
+        dictionaries = [r.pop("hdx_data_dictionary") for r in resources]
+        assert resources == [
             {
                 "name": f"moz_iom_dtm_hna_{year}.csv",
                 "description": "Mozambique IOM DTM Household Needs Assessment "
@@ -140,7 +132,30 @@ class TestPipeline:
                 "format": "csv",
             }
             for year in ("2025", "2022")
-        ] + [expected_dictionary_resource]
+        ]
+        dictionary = json.loads(dictionaries[0])
+        assert len(dictionary) == 117
+        assert dictionary[0] == {
+            "field": "id",
+            "label": "ID",
+            "description": "IOM's row identifier",
+            "data_type": "numeric",
+        }
+        labels = {c["field"]: c["label"] for c in dictionary}
+        assert len(set(labels.values())) == 117
+        assert labels["pct_hh_m2730_hh_priority_needs_livelihood"] == (
+            "% households priority needs livelihood"
+        )
+        assert labels["mean_num_m3677_hh_num_male_0_17"] == "Mean number male 0-17"
+        assert labels["mean_num_m3676_hh_num_female_60_plus"] == (
+            "Mean number female 60+"
+        )
+        assert labels["pct_hh_i0008_hh_fcs_category_acceptable"] == (
+            "% households fcs category acceptable"
+        )
+        assert labels["m0303_meta_adm1_pcode"] == "Admin 1 p-code"
+        assert labels["admin1_pcode"] == "Admin 1 p-code (COD)"
+        assert {c["data_type"] for c in dictionary} == {"numeric", "text", "date"}
 
         # SSD: Abyei rows keep blank p-codes
         dataset = pipeline.generate_dataset("SSD", ["2025"], catalog)
@@ -154,7 +169,6 @@ class TestPipeline:
         ) in dataset["caveats"]
         assert [resource["name"] for resource in dataset.get_resources()] == [
             "ssd_iom_dtm_hna_2025.csv",
-            "iom_dtm_hna_data_dictionary.csv",
         ]
         assert pipeline._error_handler.shared_errors["warning"] == {}
 
@@ -162,7 +176,6 @@ class TestPipeline:
             "moz_iom_dtm_hna_2025.csv",
             "moz_iom_dtm_hna_2022.csv",
             "ssd_iom_dtm_hna_2025.csv",
-            "iom_dtm_hna_data_dictionary.csv",
         ):
             assert_files_same(
                 join(fixtures_dir, filename), join(pipeline._tempdir, filename)

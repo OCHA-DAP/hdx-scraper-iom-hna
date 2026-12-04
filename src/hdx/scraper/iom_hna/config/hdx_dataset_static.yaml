@@ -25,8 +25,8 @@ notes: >
   demographics, reasons for displacement, food consumption and hunger, coping
   strategies, shelter, sanitation, health care barriers and priority needs.
   There is one resource per assessment year, with indicators aggregated by
-  admin 2 and population group, and a data dictionary describing each
-  indicator column.
+  admin 2 and population group, each with a data dictionary describing its
+  indicator columns.
 
   The HNA is the same survey as the Multi-Sector Needs Assessment (MSNA);
   DTM operations renamed it. The indicators here are the common ones

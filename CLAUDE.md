@@ -10,7 +10,7 @@ key is separate from the DTM displacement API key. The API returns 403 for the `
 user agent.
 
 Output: one HDX dataset per country (`{iso3}-iom-dtm-household-needs-assessment`), with one CSV per
-assessment year, newest first, then `iom_dtm_hna_data_dictionary.csv` from the `catalog` endpoint.
+assessment year, newest first, each with a native HDX data dictionary built from the `catalog` endpoint.
 Published to HDX stage (repo variable `HDX_SITE=stage`, read by the run workflow) until partner and HDX sign-off.
 
 ## Commands
@@ -72,6 +72,10 @@ automatically on commit).
     `reference_period_start`/`_end` columns after `m0304_meta_adm2_pcode`.
   - `get_standard_pcodes`: uses `complete_admins` against global p-codes. MOZ (2019 COD) and Abyei
     are left blank. See `docs/decisions/0003-standard-pcode-columns.md` and `0004`.
+  - `get_label` / `get_data_dictionary`: build the native HDX data dictionary for each year's
+    resource from the `catalog` endpoint. Labels are derived by rules, not looked up. Columns that
+    are not in the catalog are left out (`check_columns` warns). See
+    `docs/decisions/0005-native-hdx-data-dictionary.md`.
   - `check_columns`: logs differences between the data columns and the catalog.
   - `check_provider_pcodes`: for `no_pcode_countries`, warns when a year's p-codes look like they
     have moved to the current COD.
@@ -80,7 +84,7 @@ automatically on commit).
 - `config/hdx_dataset_static.yaml`: licence (IOM `hdx-other`), org, maintainer and notes.
   Caveats are built per country in `Pipeline.get_caveats` from `caveats` and `country_caveats` in
   `project_configuration.yaml`, plus any indicator categories empty for a year. `catalog_additions`
-  adds the columns we insert (and `id`) to the data dictionary.
+  adds the columns we insert (and `id`) to the catalog.
 - Tests replay real responses saved in `tests/fixtures/input/`: MOZ 2022 (exactly 100 rows on one
   page), MOZ 2025, SSD 2025 (2 pages, with Abyei), NGA 2025 (no data) and XXX 2025 (an error
   body).

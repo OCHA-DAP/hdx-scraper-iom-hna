@@ -2,6 +2,7 @@
 """IOM DTM HNA scraper"""
 
 import logging
+import re
 
 from hdx.api.configuration import Configuration
 from hdx.api.utilities.hdx_error_handler import HDXErrorHandler
@@ -17,6 +18,13 @@ from hdx.utilities.text import normalise
 logger = logging.getLogger(__name__)
 
 _PIPELINE = "IOM HNA"
+
+_DATA_TYPES = {
+    "Float": "numeric",
+    "Integer": "numeric",
+    "String": "text",
+    "Date": "date",
+}
 
 
 class Pipeline:
@@ -278,6 +286,46 @@ class Pipeline:
                     new_row[column] = standard_values[column]
         return new_row
 
+    def get_label(self, column: str) -> str:
+        """Derive a readable data dictionary label from a column name"""
+        configuration = self._configuration
+        if column in configuration["label_overrides"]:
+            return configuration["label_overrides"][column]
+        prefix = ""
+        for column_prefix, label_prefix in configuration["label_prefixes"].items():
+            if column.startswith(column_prefix):
+                prefix = label_prefix
+                column = column[len(column_prefix) :]
+                break
+        drop = configuration["label_drop_words"]
+        words = [
+            configuration["label_words"].get(word, word)
+            for word in column.split("_")
+            if word not in drop and not re.fullmatch(r"[mi]\d{4,5}", word)
+        ]
+        rest = re.sub(r"(\d+) plus", r"\1+", " ".join(words))
+        rest = re.sub(r"(\d+) (\d+)", r"\1-\2", rest)
+        if not prefix:
+            return rest[:1].upper() + rest[1:]
+        return f"{prefix} {rest}" if rest else prefix
+
+    def get_data_dictionary(
+        self, columns: list[str], catalog: list[dict]
+    ) -> list[dict]:
+        """Get HDX data dictionary column definitions, in column order, for the
+        columns that are in the catalog"""
+        indicators = {indicator["indicator_name"]: indicator for indicator in catalog}
+        return [
+            {
+                "field": column,
+                "label": self.get_label(column),
+                "description": indicators[column]["description"],
+                "data_type": _DATA_TYPES[indicators[column]["data_type"]],
+            }
+            for column in columns
+            if column in indicators
+        ]
+
     def generate_dataset(
         self, iso3: str, years: list[str], catalog: list[dict]
     ) -> Dataset | None:
@@ -299,7 +347,6 @@ class Pipeline:
 
         indicator_names = {indicator["indicator_name"] for indicator in catalog}
         dataset_years = []
-        headers = []
         empty_categories = {}
         partial_categories = {}
         for year in years:
@@ -317,7 +364,7 @@ class Pipeline:
             if partial:
                 partial_categories[year] = partial
             filename = f"{iso3.lower()}_iom_dtm_hna_{year}.csv"
-            dataset.generate_resource(
+            _, results = dataset.generate_resource(
                 folder=self._tempdir,
                 filename=filename,
                 rows=rows,
@@ -330,31 +377,14 @@ class Pipeline:
                 headers=list(rows[0]),
                 encoding="utf-8-sig",
             )
+            results["resource"].set_hdx_data_dictionary(
+                self.get_data_dictionary(list(rows[0]), catalog)
+            )
             dataset_years.append(year)
-            headers = headers or list(rows[0])
         if not dataset_years:
             logger.error(f"No data for {iso3}, skipping")
             return None
 
-        filename = self._configuration["catalog_resource_filename"]
-        dataset.generate_resource(
-            folder=self._tempdir,
-            filename=filename,
-            rows=sorted(
-                catalog,
-                key=lambda indicator: (
-                    headers.index(indicator["indicator_name"])
-                    if indicator["indicator_name"] in headers
-                    else len(headers)
-                ),
-            ),
-            resourcedata={
-                "name": filename,
-                "description": self._configuration["catalog_resource_description"],
-            },
-            headers=self._configuration["catalog_headers"],
-            encoding="utf-8-sig",
-        )
         dataset["caveats"] = self.get_caveats(
             iso3, empty_categories, partial_categories
         )

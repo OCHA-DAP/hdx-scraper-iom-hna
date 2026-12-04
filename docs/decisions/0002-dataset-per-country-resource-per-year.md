@@ -13,8 +13,8 @@ one dataset per country, or one per country-year.
 ## Decision
 
 Publish one dataset per country (`{iso3}-iom-dtm-household-needs-assessment`), with one CSV per
-year (`{iso3}_iom_dtm_hna_{year}.csv`, newest first) followed by the data dictionary
-(`iom_dtm_hna_data_dictionary.csv`, from the `catalog` endpoint).
+year (`{iso3}_iom_dtm_hna_{year}.csv`, newest first). Each resource carries a native HDX data
+dictionary built from the `catalog` endpoint, rather than a separate data dictionary CSV.
 
 ## Consequences
 

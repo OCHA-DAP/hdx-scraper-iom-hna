@@ -33,11 +33,11 @@ catalog_additions:
     data_type: Integer
   - indicator_category: Location of assessment
     indicator_name: admin1_pcode
-    description: Administrative level 1 p-code from the current COD in the Global P-Codes dataset. Blank where there is no match
+    description: Admin 1 p-code from CODs (Common Operational Datasets), if available
     data_type: String
   - indicator_category: Location of assessment
     indicator_name: admin2_pcode
-    description: Administrative level 2 p-code from the current COD in the Global P-Codes dataset. Blank where there is no match
+    description: Admin 2 p-code from CODs (Common Operational Datasets), if available
     data_type: String
   - indicator_category: Year of assessment
     indicator_name: reference_period_start
@@ -95,12 +95,41 @@ standard_columns:
   - reference_period_start
   - reference_period_end
 
-catalog_headers:
-  - indicator_category
-  - indicator_name
-  - description
-  - data_type
+# Data dictionary labels are derived from the column name in sentence case: the
+# prefix is replaced, the question code (e.g. m2730) and label_drop_words are
+# removed and the remaining words are mapped through label_words
+label_prefixes:
+  pct_hh_: "% households"
+  mean_num_: Mean number
+  mean_: Mean
+  num_hh_: Number of households
+  num_: Number
 
-catalog_resource_filename: iom_dtm_hna_data_dictionary.csv
+label_drop_words:
+  - hh
+  - meta
+  - loc
+  - ddc
+  - num
 
-catalog_resource_description: "Data dictionary describing each indicator column in the IOM DTM Household Needs Assessment resources"
+label_words:
+  adm0: admin 0
+  adm1: admin 1
+  adm2: admin 2
+  pcode: p-code
+  pnta: prefer not to answer
+  dnk: don't know
+  disp: displacement
+  phase1: phase 1
+  phase2: phase 2
+  phase3: phase 3
+  phase4: phase 4
+
+# Labels for columns the rules would label poorly or duplicate
+label_overrides:
+  id: ID
+  admin1_pcode: Admin 1 p-code (COD)
+  admin2_pcode: Admin 2 p-code (COD)
+  num_households: Number of households
+  num_m2661_hh_members: Number of household members
+  mean_num_m26611_hh_members: Mean number of household members
