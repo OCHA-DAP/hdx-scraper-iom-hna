@@ -1,1 +1,135 @@
 # Collector specific configuration
+COUNTRY_LIST_URL: "https://dtmapi.iom.int/HNA/v1/country-list"
+
+CATALOG_URL: "https://dtmapi.iom.int/HNA/v1/catalog"
+
+ADMIN2_URL: "https://dtmapi.iom.int/HNA/v1/admin2?Admin0Pcode={iso3}&Year={year}&Page={page}"
+
+tags:
+  - displacement
+  - food security
+  - health
+  - internally displaced persons-idp
+  - needs assessment
+  - returnees
+  - shelter
+  - water sanitation and hygiene-wash
+
+provider_admin_columns:
+  admin1_name: m3694_meta_adm1_name
+  admin1_pcode: m0303_meta_adm1_pcode
+  admin2_name: m3695_meta_adm2_name
+  admin2_pcode: m0304_meta_adm2_pcode
+
+year_column: year
+
+strata_column: m2788_loc_assessment_strata
+
+# Data columns added to the data dictionary, which doesn't describe them
+catalog_additions:
+  - indicator_category: Metadata
+    indicator_name: id
+    description: IOM's row identifier
+    data_type: Integer
+  - indicator_category: Location of assessment
+    indicator_name: admin1_pcode
+    description: Admin 1 p-code from CODs (Common Operational Datasets), if available
+    data_type: String
+  - indicator_category: Location of assessment
+    indicator_name: admin2_pcode
+    description: Admin 2 p-code from CODs (Common Operational Datasets), if available
+    data_type: String
+  - indicator_category: Year of assessment
+    indicator_name: reference_period_start
+    description: First day of the assessment year
+    data_type: Date
+  - indicator_category: Year of assessment
+    indicator_name: reference_period_end
+    description: Last day of the assessment year
+    data_type: Date
+
+caveats: >
+  Indicators are survey estimates aggregated by admin 2 and population group
+  (m2788_loc_assessment_strata: IDP, IDP returnee or Non displaced), not
+  counts of the whole population. The admin1_pcode and admin2_pcode columns
+  are matched to the current COD in the
+  [Global P-Codes dataset](https://data.humdata.org/dataset/global-pcodes);
+  IOM's original admin columns are kept unchanged. The indicators available
+  depend on what the DTM teams collected in consultation with clusters and
+  other humanitarian partners, so some may be available in one year and not
+  the next. Some questions are not asked of every population group (for
+  example, reason for displacement is not asked of non-displaced households
+  or IDP returnees).
+
+country_caveats:
+  MOZ: >
+    Mozambique's data was collected using the 2019 COD, whose district
+    boundaries differ from the current COD, so its admin1_pcode and
+    admin2_pcode columns are blank.
+  SSD: >
+    Abyei Administrative Area has no p-code in the South Sudan COD, so its
+    rows have blank p-codes.
+
+# MOZ HNA data uses the 2019 COD. In the current COD, 17 of IOM's 77 districts
+# overlap their 2019 area by under 90% (Cidade De Lichinga is 13 times larger)
+# and Ngauma no longer exists. IOM won't update it, so the standard p-code
+# columns are left blank.
+no_pcode_countries:
+  - MOZ
+
+# Share of a no_pcode_countries year's admin 2 p-codes whose current COD name
+# matches the provider's name, above which a warning suggests the provider has
+# moved to the current COD. With the 2019 MOZ codes, MZ0107 is Mecufi in IOM's
+# data but Marrupa in the current COD.
+current_cod_match_threshold: 0.9
+
+# Abyei Administrative Area has no p-code in the SSD COD (it is SD19 in the
+# SDN COD), so IOM leaves its SSD p-codes blank.
+no_pcode_admin_names:
+  - Abyei Administrative Area
+
+# Inserted after the provider's admin columns
+standard_columns:
+  - admin1_pcode
+  - admin2_pcode
+  - reference_period_start
+  - reference_period_end
+
+# Data dictionary labels are derived from the column name in sentence case: the
+# prefix is replaced, the question code (e.g. m2730) and label_drop_words are
+# removed and the remaining words are mapped through label_words
+label_prefixes:
+  pct_hh_: "% households"
+  mean_num_: Mean number
+  mean_: Mean
+  num_hh_: Number of households
+  num_: Number
+
+label_drop_words:
+  - hh
+  - meta
+  - loc
+  - ddc
+  - num
+
+label_words:
+  adm0: admin 0
+  adm1: admin 1
+  adm2: admin 2
+  pcode: p-code
+  pnta: prefer not to answer
+  dnk: don't know
+  disp: displacement
+  phase1: phase 1
+  phase2: phase 2
+  phase3: phase 3
+  phase4: phase 4
+
+# Labels for columns the rules would label poorly or duplicate
+label_overrides:
+  id: ID
+  admin1_pcode: Admin 1 p-code (COD)
+  admin2_pcode: Admin 2 p-code (COD)
+  num_households: Number of households
+  num_m2661_hh_members: Number of household members
+  mean_num_m26611_hh_members: Mean number of household members
