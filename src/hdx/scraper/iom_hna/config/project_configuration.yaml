@@ -70,6 +70,13 @@ country_caveats:
     Abyei Administrative Area has no p-code in the South Sudan COD, so its
     rows have blank p-codes.
 
+# Countries not published while the sensitivity of admin 2 survey data is
+# checked. Some Information Sharing Protocols (ISPs) classify aggregated
+# survey results as medium sensitivity (HDXPIPE-182, comment 314249). Sudan's
+# ISP is confirmed; at least 10 more contexts are affected but not yet listed.
+excluded_countries:
+  - SDN
+
 # MOZ HNA data uses the 2019 COD. In the current COD, 17 of IOM's 77 districts
 # overlap their 2019 area by under 90% (Cidade De Lichinga is 13 times larger)
 # and Ngauma no longer exists. IOM won't update it, so the standard p-code

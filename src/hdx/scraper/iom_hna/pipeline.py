@@ -57,8 +57,12 @@ class Pipeline:
         data = self._retriever.download_json(
             self._configuration["COUNTRY_LIST_URL"], headers=self._api_headers
         )["result"]
+        excluded = self._configuration["excluded_countries"]
         country_years = {}
         for country in data:
+            if country["admin0Pcode"] in excluded:
+                logger.warning(f"Excluding {country['admin0Pcode']} (ISP sensitivity)")
+                continue
             years = [year.strip() for year in country["years"].split(",")]
             country_years[country["admin0Pcode"]] = sorted(years, reverse=True)
         return country_years

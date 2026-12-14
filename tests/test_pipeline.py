@@ -51,8 +51,8 @@ class TestPipeline:
             yield Pipeline(configuration, retriever, tempdir, error_handler, "key")
 
     def test_get_country_years(self, pipeline):
+        # SDN is in excluded_countries
         assert pipeline.get_country_years() == {
-            "SDN": ["2025", "2024", "2022"],
             "SSD": ["2025", "2024", "2023", "2022"],
             "MOZ": ["2025", "2024", "2022"],
             "NGA": ["2022"],

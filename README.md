@@ -6,7 +6,8 @@
 This script downloads IOM Displacement Tracking Matrix (DTM) Household Needs
 Assessment (HNA) results from the
 [DTM HNA API](https://dtm-apim-portal.iom.int/) and publishes one HDX dataset
-per country (currently MOZ, NGA, SDN and SSD). Each dataset has one CSV
+per country (currently MOZ, NGA and SSD; SDN is excluded, see
+`docs/decisions/0006-exclude-isp-sensitive-countries.md`). Each dataset has one CSV
 resource per assessment year, with indicators by admin 2 and population group.
 Each resource has an HDX data dictionary built from the API's catalog endpoint.
 

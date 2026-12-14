@@ -64,7 +64,8 @@ automatically on commit).
   countries from `country-list`. A failing country is logged and skipped, so it doesn't stop the run.
 - `pipeline.py` (`Pipeline`):
   - `get_country_years`: `country-list` returns `{"result": [...]}` with `years` as a
-    comma-separated string.
+    comma-separated string. Countries in `excluded_countries` (ISP
+    sensitivity, `docs/decisions/0006`) are dropped with a warning.
   - `get_admin2_data`: pages through `admin2` until `hasNextPage` is false. A response with
     `isSuccess` false logs an error and drops the whole year. No data comes back as `isSuccess`
     true with empty `data`.
